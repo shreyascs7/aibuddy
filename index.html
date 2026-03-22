@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Study Buddy — Flashcards, Quizzes & Spaced Repetition</title>
+  <meta name="description" content="Upload PDFs or paste notes to get AI-generated flashcards, MCQs, short answers, and essay questions." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <!-- PDF.js for client-side PDF text extraction -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+</head>
+<body>
+  <!-- ───────── Sidebar Navigation ───────── -->
+  <nav id="sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-icon">🧠</div>
+      <span class="brand-text">StudyBuddy</span>
+    </div>
+
+    <ul class="nav-links">
+      <li>
+        <a href="#notes" class="nav-link active" data-view="notes">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+          <span>My Notes</span>
+        </a>
+      </li>
+      <li>
+        <a href="#flashcards" class="nav-link" data-view="flashcards">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+          <span>Flashcards</span>
+          <span class="badge" id="flashcard-count" style="display:none;">0</span>
+        </a>
+      </li>
+      <li>
+        <a href="#quiz" class="nav-link" data-view="quiz">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          <span>MCQ Quiz</span>
+          <span class="badge" id="quiz-count" style="display:none;">0</span>
+        </a>
+      </li>
+      <li>
+        <a href="#shortanswer" class="nav-link" data-view="shortanswer">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="17" y1="10" x2="3" y2="10"/><line x1="21" y1="6" x2="3" y2="6"/><line x1="21" y1="14" x2="3" y2="14"/><line x1="14" y1="18" x2="3" y2="18"/></svg>
+          <span>Short Answer</span>
+          <span class="badge" id="sa-count" style="display:none;">0</span>
+        </a>
+      </li>
+      <li>
+        <a href="#essay" class="nav-link" data-view="essay">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+          <span>Essay Questions</span>
+          <span class="badge" id="essay-count" style="display:none;">0</span>
+        </a>
+      </li>
+      <li>
+        <a href="#dashboard" class="nav-link" data-view="dashboard">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 20V10"/><path d="M12 20V4"/><path d="M6 20v-6"/></svg>
+          <span>Dashboard</span>
+          <span class="badge badge-alert" id="due-badge" style="display:none;">0</span>
+        </a>
+      </li>
+    </ul>
+
+    <div class="sidebar-footer">
+      <button id="clear-all-btn" class="btn-ghost btn-sm" title="Clear all data">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+        Reset All
+      </button>
+    </div>
+  </nav>
+
+  <!-- ───────── Mobile top-bar ───────── -->
+  <header id="mobile-header">
+    <button id="menu-toggle" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+    </button>
+    <div class="brand-icon-sm">🧠</div>
+    <span>StudyBuddy</span>
+  </header>
+
+  <!-- ───────── Main Content ───────── -->
+  <main id="main-content">
+
+    <!-- ===== NOTES VIEW ===== -->
+    <section id="view-notes" class="view active">
+      <div class="view-header">
+        <h1>My Notes</h1>
+        <p class="subtitle">Upload a PDF or paste your study notes below — StudyBuddy will generate flashcards, quizzes, short answers & essay questions.</p>
+      </div>
+
+      <div class="notes-input-card glass-card">
+        <div class="input-header">
+          <label for="note-title">Topic Title</label>
+          <input type="text" id="note-title" placeholder="e.g. Biology Chapter 5 — Cell Structure" />
+        </div>
+
+        <!-- PDF Upload Zone -->
+        <div class="upload-zone" id="pdf-upload-zone">
+          <div class="upload-icon">📄</div>
+          <div class="upload-text">
+            <span class="upload-title">Drop a PDF here</span>
+            <span class="upload-sub">or <label for="pdf-file-input" class="upload-link">browse to upload</label></span>
+          </div>
+          <input type="file" id="pdf-file-input" accept=".pdf" style="display:none;" />
+          <div id="pdf-loading" class="pdf-loading" style="display:none;">
+            <div class="pdf-spinner"></div>
+            <span>Extracting text from PDF…</span>
+          </div>
+          <div id="pdf-success" class="pdf-success" style="display:none;">
+            <span class="pdf-success-icon">✅</span>
+            <span id="pdf-filename"></span>
+            <button id="pdf-clear-btn" class="btn-ghost btn-sm">✕ Remove</button>
+          </div>
+        </div>
+
+        <!-- Divider -->
+        <div class="input-divider">
+          <span>or type / paste notes</span>
+        </div>
+
+        <label for="note-content">Your Notes</label>
+        <textarea id="note-content" rows="10" placeholder="Paste your notes here…&#10;&#10;Tips for best results:&#10;• Use 'Term: Definition' or 'Term - Definition' format&#10;• Use bullet points or numbered lists&#10;• Write clear, concise sentences&#10;• Separate topics with blank lines"></textarea>
+
+        <!-- Generation options -->
+        <div class="gen-options">
+          <span class="gen-options-label">Generate:</span>
+          <label class="option-check"><input type="checkbox" id="opt-flashcards" checked> <span>Flashcards</span></label>
+          <label class="option-check"><input type="checkbox" id="opt-mcq" checked> <span>MCQ Quiz</span></label>
+          <label class="option-check"><input type="checkbox" id="opt-shortanswer" checked> <span>Short Answers</span></label>
+          <label class="option-check"><input type="checkbox" id="opt-essay" checked> <span>Essay Questions</span></label>
+        </div>
+
+        <div class="input-actions">
+          <span class="char-count" id="char-count">0 characters</span>
+          <button id="generate-btn" class="btn btn-primary btn-glow" disabled>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+            Generate Study Materials
+          </button>
+        </div>
+      </div>
+
+      <!-- Saved Notes List -->
+      <div id="saved-notes" class="saved-notes-section" style="display:none;">
+        <h2>Saved Topics</h2>
+        <div id="notes-list" class="notes-grid"></div>
+      </div>
+    </section>
+
+    <!-- ===== FLASHCARDS VIEW ===== -->
+    <section id="view-flashcards" class="view">
+      <div class="view-header">
+        <h1>Flashcards</h1>
+        <p class="subtitle">Click a card to flip it. Rate your recall to schedule reviews.</p>
+      </div>
+
+      <div class="topic-selector" id="fc-topic-selector"></div>
+
+      <div id="fc-empty" class="empty-state">
+        <div class="empty-icon">📇</div>
+        <h3>No flashcards yet</h3>
+        <p>Go to <a href="#notes">My Notes</a> and paste or upload study material to generate flashcards.</p>
+      </div>
+
+      <div id="fc-deck" class="flashcard-deck" style="display:none;">
+        <div class="deck-progress">
+          <span id="fc-progress-text">Card 1 of 10</span>
+          <div class="progress-bar"><div class="progress-fill" id="fc-progress-fill"></div></div>
+        </div>
+
+        <div class="flashcard-container">
+          <div class="flashcard" id="flashcard">
+            <div class="flashcard-inner">
+              <div class="flashcard-front">
+                <span class="card-label">Question</span>
+                <p id="fc-front-text"></p>
+              </div>
+              <div class="flashcard-back">
+                <span class="card-label">Answer</span>
+                <p id="fc-back-text"></p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="rating-buttons" id="fc-rating" style="display:none;">
+          <p class="rating-prompt">How well did you know this?</p>
+          <div class="rating-group">
+            <button class="btn btn-rating btn-hard" data-quality="1">😓 Hard</button>
+            <button class="btn btn-rating btn-good" data-quality="3">🤔 Good</button>
+            <button class="btn btn-rating btn-easy" data-quality="5">😎 Easy</button>
+          </div>
+        </div>
+
+        <div class="deck-nav">
+          <button class="btn btn-ghost" id="fc-prev" disabled>← Previous</button>
+          <button class="btn btn-ghost" id="fc-skip">Skip →</button>
+        </div>
+      </div>
+
+      <div id="fc-complete" class="session-complete" style="display:none;">
+        <div class="complete-icon">🎉</div>
+        <h3>Session Complete!</h3>
+        <p id="fc-complete-summary"></p>
+        <button class="btn btn-primary" id="fc-restart">Study Again</button>
+      </div>
+    </section>
+
+    <!-- ===== MCQ QUIZ VIEW ===== -->
+    <section id="view-quiz" class="view">
+      <div class="view-header">
+        <h1>MCQ Quiz</h1>
+        <p class="subtitle">Test your knowledge with multiple-choice questions.</p>
+      </div>
+
+      <div class="topic-selector" id="quiz-topic-selector"></div>
+
+      <div id="quiz-empty" class="empty-state">
+        <div class="empty-icon">❓</div>
+        <h3>No quiz questions yet</h3>
+        <p>Go to <a href="#notes">My Notes</a> and paste or upload some study material to generate quizzes.</p>
+      </div>
+
+      <div id="quiz-active" style="display:none;">
+        <div class="deck-progress">
+          <span id="quiz-progress-text">Question 1 of 10</span>
+          <div class="progress-bar"><div class="progress-fill" id="quiz-progress-fill"></div></div>
+        </div>
+
+        <div class="quiz-card glass-card" id="quiz-card">
+          <p class="quiz-question" id="quiz-question"></p>
+          <div class="quiz-options" id="quiz-options"></div>
+          <button class="btn btn-primary" id="quiz-next" style="display:none;">Next Question →</button>
+        </div>
+      </div>
+
+      <div id="quiz-results" class="session-complete" style="display:none;">
+        <div class="complete-icon" id="quiz-result-icon">🏆</div>
+        <h3 id="quiz-result-title">Quiz Complete!</h3>
+        <div class="score-ring-container">
+          <svg class="score-ring" viewBox="0 0 120 120">
+            <circle class="score-ring-bg" cx="60" cy="60" r="52" />
+            <circle class="score-ring-fill" cx="60" cy="60" r="52" id="score-ring-fill" />
+          </svg>
+          <span class="score-percent" id="score-percent">0%</span>
+        </div>
+        <p id="quiz-result-summary"></p>
+        <div class="result-actions">
+          <button class="btn btn-primary" id="quiz-retry">Retry Quiz</button>
+          <button class="btn btn-ghost" id="quiz-review">Review Answers</button>
+        </div>
+        <div id="quiz-review-list" class="review-list" style="display:none;"></div>
+      </div>
+    </section>
+
+    <!-- ===== SHORT ANSWER VIEW ===== -->
+    <section id="view-shortanswer" class="view">
+      <div class="view-header">
+        <h1>Short Answer Questions</h1>
+        <p class="subtitle">Type your answer, then reveal the model answer to compare.</p>
+      </div>
+
+      <div class="topic-selector" id="sa-topic-selector"></div>
+
+      <div id="sa-empty" class="empty-state">
+        <div class="empty-icon">✏️</div>
+        <h3>No short-answer questions yet</h3>
+        <p>Go to <a href="#notes">My Notes</a> and upload or paste study material to generate questions.</p>
+      </div>
+
+      <div id="sa-active" style="display:none;">
+        <div class="deck-progress">
+          <span id="sa-progress-text">Question 1 of 10</span>
+          <div class="progress-bar"><div class="progress-fill" id="sa-progress-fill"></div></div>
+        </div>
+
+        <div class="qa-card glass-card" id="sa-card">
+          <div class="qa-question-label">Question</div>
+          <p class="qa-question-text" id="sa-question-text"></p>
+
+          <div class="qa-answer-area">
+            <label for="sa-user-answer" class="qa-answer-label">Your Answer</label>
+            <textarea id="sa-user-answer" class="qa-textarea" rows="3" placeholder="Type your answer here…"></textarea>
+          </div>
+
+          <div class="qa-actions">
+            <button class="btn btn-primary" id="sa-reveal-btn">Reveal Answer</button>
+            <button class="btn btn-ghost" id="sa-skip-btn">Skip →</button>
+          </div>
+
+          <div id="sa-model-answer" class="model-answer" style="display:none;">
+            <div class="model-answer-label">✅ Model Answer</div>
+            <p id="sa-model-text"></p>
+            <div class="self-rate">
+              <p class="rating-prompt">How did you do?</p>
+              <div class="rating-group">
+                <button class="btn btn-rating btn-hard" data-sa-quality="1">😓 Wrong</button>
+                <button class="btn btn-rating btn-good" data-sa-quality="2">🤔 Partial</button>
+                <button class="btn btn-rating btn-easy" data-sa-quality="3">😎 Correct</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="sa-complete" class="session-complete" style="display:none;">
+        <div class="complete-icon">🌟</div>
+        <h3>Section Complete!</h3>
+        <p id="sa-complete-summary"></p>
+        <button class="btn btn-primary" id="sa-restart">Practice Again</button>
+      </div>
+    </section>
+
+    <!-- ===== ESSAY QUESTIONS VIEW ===== -->
+    <section id="view-essay" class="view">
+      <div class="view-header">
+        <h1>Essay Questions</h1>
+        <p class="subtitle">Practise long-form answers. Write your essay, then view key points to self-assess.</p>
+      </div>
+
+      <div class="topic-selector" id="essay-topic-selector"></div>
+
+      <div id="essay-empty" class="empty-state">
+        <div class="empty-icon">📝</div>
+        <h3>No essay questions yet</h3>
+        <p>Go to <a href="#notes">My Notes</a> and upload or paste study material to generate essay questions.</p>
+      </div>
+
+      <div id="essay-active" style="display:none;">
+        <div class="essay-nav-bar">
+          <span id="essay-nav-label">Question 1 of 5</span>
+          <div class="essay-nav-btns">
+            <button class="btn btn-ghost btn-sm" id="essay-prev-btn">← Prev</button>
+            <button class="btn btn-ghost btn-sm" id="essay-next-btn">Next →</button>
+          </div>
+        </div>
+
+        <div class="essay-card glass-card">
+          <div class="essay-badge">Essay Question</div>
+          <p class="essay-question-text" id="essay-question-text"></p>
+
+          <label for="essay-user-answer" class="qa-answer-label">Your Essay</label>
+          <textarea id="essay-user-answer" class="qa-textarea essay-textarea" rows="10" placeholder="Write your essay response here…"></textarea>
+
+          <div class="essay-word-count" id="essay-word-count">0 words</div>
+
+          <button class="btn btn-primary" id="essay-reveal-btn">Show Key Points</button>
+
+          <div id="essay-key-points" class="key-points" style="display:none;">
+            <div class="key-points-label">📌 Key Points to Cover</div>
+            <ul id="essay-key-points-list"></ul>
+          </div>
+        </div>
+      </div>
+
+      <div id="essay-empty-topic" class="empty-state" style="display:none;">
+        <div class="empty-icon">🔍</div>
+        <h3>No essay questions for this topic</h3>
+        <p>Select a different topic or regenerate study materials.</p>
+      </div>
+    </section>
+
+    <!-- ===== DASHBOARD VIEW ===== -->
+    <section id="view-dashboard" class="view">
+      <div class="view-header">
+        <h1>Dashboard</h1>
+        <p class="subtitle">Track your progress and never miss a review session.</p>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card glass-card">
+          <div class="stat-icon">🃏</div>
+          <div class="stat-value" id="stat-total-cards">0</div>
+          <div class="stat-label">Total Cards</div>
+        </div>
+        <div class="stat-card glass-card">
+          <div class="stat-icon">❓</div>
+          <div class="stat-value" id="stat-total-mcq">0</div>
+          <div class="stat-label">MCQ Questions</div>
+        </div>
+        <div class="stat-card glass-card">
+          <div class="stat-icon">✏️</div>
+          <div class="stat-value" id="stat-total-sa">0</div>
+          <div class="stat-label">Short Answers</div>
+        </div>
+        <div class="stat-card glass-card">
+          <div class="stat-icon">📝</div>
+          <div class="stat-value" id="stat-total-essay">0</div>
+          <div class="stat-label">Essay Questions</div>
+        </div>
+        <div class="stat-card glass-card">
+          <div class="stat-icon">📅</div>
+          <div class="stat-value" id="stat-due-today">0</div>
+          <div class="stat-label">Due Today</div>
+        </div>
+        <div class="stat-card glass-card">
+          <div class="stat-icon">✅</div>
+          <div class="stat-value" id="stat-mastered">0</div>
+          <div class="stat-label">Mastered</div>
+        </div>
+        <div class="stat-card glass-card">
+          <div class="stat-icon">🔥</div>
+          <div class="stat-value" id="stat-streak">0</div>
+          <div class="stat-label">Day Streak</div>
+        </div>
+      </div>
+
+      <div class="dashboard-section glass-card" id="due-section">
+        <h2>⏰ Cards Due for Review</h2>
+        <div id="due-cards-list" class="due-cards-list">
+          <p class="empty-inline">No cards due right now. Great job! 🎉</p>
+        </div>
+        <button class="btn btn-primary" id="study-due-btn" style="display:none;">Study Due Cards</button>
+      </div>
+
+      <div class="dashboard-section glass-card">
+        <h2>📆 Upcoming Reviews</h2>
+        <div id="upcoming-list" class="upcoming-list">
+          <p class="empty-inline">No upcoming reviews scheduled yet.</p>
+        </div>
+      </div>
+
+      <div class="dashboard-section glass-card">
+        <h2>📊 Mastery by Topic</h2>
+        <div id="mastery-list" class="mastery-list">
+          <p class="empty-inline">No topics studied yet.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast-container" class="toast-container"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
